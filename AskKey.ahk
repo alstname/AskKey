@@ -651,22 +651,34 @@ ShowStatus(text, footer := "AskKey is working - Esc to stop") {
     SetTimer HideStatus, 0            ; cancel a pending hide from a finished task
     if !StatusGui {
         ; Click-through (0x20), never takes focus (0x08000000).
-        StatusGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x20 +E0x08000000")
+        ; Sized in real pixels: with display scaling, automatic scaling made the
+        ; text wider than the box.
+        StatusGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x20 +E0x08000000 -DPIScale")
+        k := A_ScreenDPI / 96
         StatusGui.BackColor := "1F1F1F"
-        StatusGui.MarginX := 12, StatusGui.MarginY := 8
+        StatusGui.MarginX := Round(12 * k), StatusGui.MarginY := Round(8 * k)
         StatusGui.SetFont("s10 cWhite", "Segoe UI")
-        StatusTextCtl := StatusGui.Add("Text", "w440 r3", "")
+        StatusTextCtl := StatusGui.Add("Text", "w" Round(440 * k) " r4", "")
         StatusGui.SetFont("s8 cSilver")
-        StatusFootCtl := StatusGui.Add("Text", "w440", "")
+        StatusFootCtl := StatusGui.Add("Text", "w" Round(440 * k), "")
         ; WDA_EXCLUDEFROMCAPTURE: Windows 10 2004 and later leave it out of screenshots.
         StatusHidden := DllCall("SetWindowDisplayAffinity", "ptr", StatusGui.Hwnd, "uint", 0x11)
     }
-    if (StrLen(text) > 200)
-        text := SubStr(text, 1, 197) "..."
+    if (StrLen(text) > 260)
+        text := SubStr(text, 1, 257) "..."
     StatusTextCtl.Text := text
     StatusFootCtl.Text := footer
-    StatusGui.Show("NoActivate AutoSize x" (Target.mon.x + Target.mon.w - 500) " y" (Target.mon.y + 16))
-    try WinSetTransparent 235, "ahk_id " StatusGui.Hwnd
+    ; Measure the box (display scaling changes its size), then keep it inside the
+    ; screen's top-right corner, clear of the edges.
+    if !DllCall("IsWindowVisible", "ptr", StatusGui.Hwnd)
+        StatusGui.Show("Hide AutoSize")
+    StatusGui.GetPos(, , &bw, &bh)
+    margin := Round(16 * A_ScreenDPI / 96)
+    m := Target.mon
+    x := Max(m.x, m.x + m.w - bw - margin)
+    y := m.y + margin
+    StatusGui.Show("NoActivate x" x " y" y)
+    try WinSetTransparent 248, "ahk_id " StatusGui.Hwnd
 }
 
 HideStatus() {
