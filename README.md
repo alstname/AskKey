@@ -32,8 +32,9 @@ Claude subscription rather than a separate pay-per-use API key.
   Sonnet, and back again, within the same task.
 
 You approve the first step before anything happens. After that a multi-step task
-runs on its own, with a small status bar at the top right, and **Esc stops it at any
-time**. Claude asks you again before anything hard to undo (sending, deleting,
+runs on its own. A small status box at the top right shows what it's doing until it
+finishes, then shows a short finish message. Claude never sees the box in its
+screenshots, and clicks go straight through it. **Esc stops a task at any time**. Claude asks you again before anything hard to undo (sending, deleting,
 submitting, buying).
 
 ## Requirements

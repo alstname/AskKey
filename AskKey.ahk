@@ -26,7 +26,7 @@ global ConfirmEach := IniRead(IniPath, "AskKey", "ConfirmEachStep", "0") = "1"
 global BridgePid := 0, BridgeRestarts := [], BridgeGaveUp := false
 global Busy := false, AskGui := 0, PreviewGui := 0, AskStart := 0
 global PromptCtl := 0, StatusCtl := 0, AskBtn := 0, ApplyBtn := 0
-global StatusGui := 0, StatusTextCtl := 0
+global StatusGui := 0, StatusTextCtl := 0, StatusFootCtl := 0, StatusHidden := false
 global Target := {}, Pending := 0
 global Task := {step: 0, stop: false, running: false, approved: false, lastActive: 0, note: ""}
 
@@ -341,15 +341,19 @@ HandleAnswer(ans) {
             ContinueTask(ans)          ; Claude only wants to look again
             return
         }
-        EndTask()
-        if (Task.step <= 1 || ans.message != "")
-            ShowPreview("ok", ans, Task.step > 1 ? "Claude - done" : "")
+        if (Task.step <= 1) {
+            EndTask()
+            ShowPreview("ok", ans)     ; an answer to a question: keep it on screen
+        } else {
+            EndTask(ans.message != "" ? ans.message : "Done.")
+        }
         return
     }
     ; The first step that does anything always needs the user's OK.
     if (!Task.approved || ans.confirm || ConfirmEach) {
         Pending := ans
-        HideStatus()
+        if Task.running
+            ShowStatus("Step " Task.step "  -  waiting for your OK...")
         ShowPreview("ok", ans)
         return
     }
@@ -447,7 +451,7 @@ RunStep(ans) {
     Task.running := true
     Task.stop := false
     Hotkey "Esc", "On"
-    HideStatus()
+    ShowStatus("Step " Task.step "  -  " (ans.message != "" ? ans.message : "working..."))
     ; Put the right window in front: the original one for the first step,
     ; otherwise whatever was in front when the screenshot was taken.
     hwnd := Task.step <= 1 ? Target.hwnd : Task.lastActive
@@ -468,9 +472,7 @@ RunStep(ans) {
         ContinueTask(ans)
         return
     }
-    EndTask()
-    if (Task.step > 1)
-        TrayTip(ans.message != "" ? ans.message : "Finished.", "AskKey - done (" Task.step " steps)", 1)
+    EndTask("Done" (Task.step > 1 ? " after " Task.step " steps" : "") (ans.message != "" ? ":  " ans.message : "."))
 }
 
 DoActions(acts) {
@@ -572,7 +574,8 @@ SendNextStep() {
     global Task, AskStart
     if Task.stop
         return
-    HideStatus()
+    if !StatusHidden            ; older Windows: hide the box for the screenshot
+        HideStatus()
     Sleep 60
     hwnd := WinExist("A")
     Task.lastActive := hwnd
@@ -618,16 +621,21 @@ StopTask(*) {
     global Task
     Task.stop := true
     try FileAppend "", WorkDir "\cancel.req"
-    EndTask()
-    TrayTip "Stopped at step " Task.step ".", "AskKey", 1
+    EndTask("Stopped at step " Task.step ".", "AskKey - stopped")
 }
 
-EndTask() {
+; Ends the task. With a message, the status box shows it for a few seconds first.
+EndTask(finish := "", footer := "AskKey - finished") {
     global Task, Busy
     SetTimer SendNextStep, 0
     SetTimer PollStep, 0
     try Hotkey "Esc", "Off"
-    HideStatus()
+    if (finish != "") {
+        ShowStatus(finish, footer)
+        SetTimer HideStatus, -Min(10000, 3000 + 40 * StrLen(finish))
+    } else {
+        HideStatus()
+    }
     ClosePreviewWindow()
     if (Task.step >= 1)               ; lets the helper drop this task's conversation
         try WriteFileAtomic(WorkDir "\end.req", "1")
@@ -635,22 +643,28 @@ EndTask() {
     Busy := false
 }
 
-; ---------- small status bar while a task runs (never in screenshots) ----------
-ShowStatus(text) {
-    global StatusGui, StatusTextCtl
+; ---------- status box while a task runs ----------
+; It stays up for the whole task. It is left out of screenshots (so Claude never
+; sees it) and clicks go straight through it.
+ShowStatus(text, footer := "AskKey is working - Esc to stop") {
+    global StatusGui, StatusTextCtl, StatusFootCtl, StatusHidden
+    SetTimer HideStatus, 0            ; cancel a pending hide from a finished task
     if !StatusGui {
         ; Click-through (0x20), never takes focus (0x08000000).
         StatusGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x20 +E0x08000000")
         StatusGui.BackColor := "1F1F1F"
         StatusGui.MarginX := 12, StatusGui.MarginY := 8
         StatusGui.SetFont("s10 cWhite", "Segoe UI")
-        StatusTextCtl := StatusGui.Add("Text", "w440 r2", "")
+        StatusTextCtl := StatusGui.Add("Text", "w440 r3", "")
         StatusGui.SetFont("s8 cSilver")
-        StatusGui.Add("Text", "w440", "AskKey is working - Esc to stop")
+        StatusFootCtl := StatusGui.Add("Text", "w440", "")
+        ; WDA_EXCLUDEFROMCAPTURE: Windows 10 2004 and later leave it out of screenshots.
+        StatusHidden := DllCall("SetWindowDisplayAffinity", "ptr", StatusGui.Hwnd, "uint", 0x11)
     }
-    if (StrLen(text) > 140)
-        text := SubStr(text, 1, 137) "..."
+    if (StrLen(text) > 200)
+        text := SubStr(text, 1, 197) "..."
     StatusTextCtl.Text := text
+    StatusFootCtl.Text := footer
     StatusGui.Show("NoActivate AutoSize x" (Target.mon.x + Target.mon.w - 500) " y" (Target.mon.y + 16))
     try WinSetTransparent 235, "ahk_id " StatusGui.Hwnd
 }
