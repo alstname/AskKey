@@ -32,8 +32,23 @@ New-Item -ItemType Directory -Force $Dest | Out-Null
 foreach ($f in 'AskKey.ahk', 'bridge.ps1', 'Sign in to Claude Code.cmd', 'Uninstall.cmd', 'uninstall.ps1', 'README.md', 'LICENSE') {
     Copy-Item (Join-Path $Src $f) $Dest -Force
 }
-if (Test-Path (Join-Path $Dest 'settings.ini')) {
+$iniDest = Join-Path $Dest 'settings.ini'
+if (Test-Path $iniDest) {
     Write-Host 'Keeping your existing settings.ini.'
+    # Add settings that are new in this version, with their explanations.
+    $have = @{}
+    foreach ($l in [IO.File]::ReadAllLines($iniDest)) { if ($l -match '^\s*([A-Za-z]+)\s*=') { $have[$Matches[1]] = 1 } }
+    $add = New-Object System.Collections.Generic.List[string]
+    $comments = New-Object System.Collections.Generic.List[string]
+    foreach ($l in [IO.File]::ReadAllLines((Join-Path $Src 'settings.ini'))) {
+        if ($l -match '^\s*;') { $comments.Add($l); continue }
+        if ($l -match '^\s*([A-Za-z]+)\s*=' -and -not $have.ContainsKey($Matches[1])) {
+            $add.Add(''); foreach ($c in $comments) { $add.Add($c) }; $add.Add($l)
+            Write-Host "Added new setting: $($Matches[1])"
+        }
+        $comments.Clear()
+    }
+    if ($add.Count) { [IO.File]::AppendAllText($iniDest, (($add -join "`r`n") + "`r`n")) }
 } else {
     Copy-Item (Join-Path $Src 'settings.ini') $Dest
 }

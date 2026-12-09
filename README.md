@@ -19,11 +19,22 @@ Claude subscription rather than a separate pay-per-use API key.
 
 - **Edit selected text**: rewrite, reformat, find and replace, convert, fix,
   translate, sort, turn a list into a table, and so on.
-- **Type text** at the cursor.
-- **Press keys** (e.g. Ctrl+S) and **click** things it can see on screen.
+- **Work in apps over several steps**: click, look at the result, click the next
+  thing, and so on (e.g. *"open File, choose Export, and pick PDF"*). After each
+  step AskKey takes a new screenshot and asks Claude what to do next.
+- **Use the mouse**: click, double- and triple-click, right-click, Ctrl/Shift+click,
+  drag, scroll and hover.
+- **Use the keyboard**: shortcuts (Ctrl+S), sequences (Ctrl+C, Tab, Ctrl+V), held
+  keys (Alt held while pressing Tab twice), and typing.
 - **Answer questions** about what's on your screen.
+- **Pick its own model**: quick jobs run on Claude Haiku; when a step needs more
+  care (finding small things on screen, multi-step work), Claude switches itself to
+  Sonnet, and back again, within the same task.
 
-Nothing happens until you've seen a preview and pressed Enter.
+You approve the first step before anything happens. After that a multi-step task
+runs on its own, with a small status bar at the top right, and **Esc stops it at any
+time**. Claude asks you again before anything hard to undo (sending, deleting,
+submitting, buying).
 
 ## Requirements
 
@@ -52,6 +63,8 @@ You can delete the downloaded folder afterwards.
 3. Type what you want and press **Enter**.
 4. Check the preview: **Enter** applies it, **Esc** cancels, **Copy text** just
    copies the result.
+5. For multi-step tasks, keep your hands off the mouse and keyboard while it works.
+   **Esc** stops it.
 
 The green "H" icon by the clock is AskKey. Click it to ask; right-click it to
 open the log, open its folder (where `settings.ini` is), restart or exit.
@@ -63,7 +76,11 @@ icon > **Restart**.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `Model` | `haiku` | `haiku` is fastest; `sonnet` or `opus` are smarter but slower |
+| `Model` | `haiku` | Model each task starts with: `haiku` is fastest; `sonnet` or `opus` are smarter but slower |
+| `MaxModel` | `sonnet` | Most capable model Claude may switch to by itself. `opus` is allowed but uses up your plan's limits much faster |
+| `MaxSteps` | `20` | Longest task, in steps |
+| `StepDelayMs` | `700` | Pause after each step before the next screenshot, so the screen can settle |
+| `ConfirmEachStep` | `0` | `1` = approve every step, not just the first |
 | `TimeoutSeconds` | `120` | How long to wait for an answer |
 | `SecondHotkey` | `^!Space` | Extra hotkey (AutoHotkey notation), empty for none |
 | `MaxScreenshotEdge` | `1568` | Screenshot size limit in pixels |
@@ -74,7 +91,7 @@ icon > **Restart**.
 
 When you press Enter, AskKey sends your request, the text you selected and a
 screenshot of the screen you're on to Anthropic through Claude Code, under your
-account. Nothing is sent when you just press the key and cancel. Claude Code runs
+account. During a multi-step task it sends a new screenshot after each step. Nothing is sent when you just press the key and cancel. Claude Code runs
 with all of its own tools switched off, so it can't read files or run commands. It
 can only answer, and AskKey applies the answer after you approve it.
 
@@ -84,10 +101,11 @@ Your use is subject to Anthropic's terms for your account.
 
 - `AskKey.ahk` (AutoHotkey v2) catches the key, copies your selection, shows the
   windows and applies the result with ordinary keyboard and mouse input.
-- `bridge.ps1` runs hidden in the background. It takes the screenshot and keeps one
+- `bridge.ps1` runs hidden in the background. It takes the screenshots and keeps one
   Claude Code process (`claude -p --input-format stream-json`) started and waiting,
-  so answers come back quickly. Each request gets a fresh process, so requests never
-  see each other.
+  so answers come back quickly. A multi-step task is one conversation; Claude can
+  switch the model between steps, and that conversation keeps everything so far. Each
+  new task gets a fresh process, so tasks never see each other.
 - Memory use is about 250 MB while running, most of it the waiting Claude Code process.
 
 ## Troubleshooting
