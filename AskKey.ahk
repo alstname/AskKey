@@ -3,7 +3,7 @@
 #UseHook true
 Persistent
 
-; AskKey - https://github.com/alstname/AskKey
+; AskKey - https://github.com/alstname/claude-speeddial
 ; Press the Copilot key (or the second hotkey in settings.ini), type what you want,
 ; check the preview, press Enter. Claude Code does the thinking (on your Claude
 ; subscription); this script copies your selection, takes screenshots, and applies
