@@ -67,6 +67,9 @@ You can delete the downloaded folder afterwards.
 5. For multi-step tasks, keep your hands off the mouse and keyboard while it works.
    **Esc** stops it.
 
+AskKey starts when you log in. The **AskKey** icon on your desktop starts it if it
+isn't running; if it is, it just tells you so.
+
 The green "H" icon by the clock is AskKey. Click it to ask; right-click it to
 open the log, open its folder (where `settings.ini` is), restart or exit.
 
@@ -113,7 +116,8 @@ Your use is subject to Anthropic's terms for your account.
 
 - **"Claude Code isn't signed in"**: Start menu > *AskKey - Sign in to Claude Code*.
 - **Nothing happens on the Copilot key**: try Ctrl+Alt+Space. Make sure the green
-  "H" icon is by the clock; if not, start *AskKey* from the Start menu.
+  "H" icon is by the clock; if not, double-click **AskKey** on the desktop (or start
+  it from the Start menu).
 - **Log**: right-click the tray icon > *Open log*
   (`%LOCALAPPDATA%\AskKey\bridge.log`).
 

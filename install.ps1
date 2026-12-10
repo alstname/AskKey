@@ -29,7 +29,7 @@ if ($running.Count) { Start-Sleep -Seconds 4 }   # its helper notices and exits
 
 Write-Step 'Copying files'
 New-Item -ItemType Directory -Force $Dest | Out-Null
-foreach ($f in 'AskKey.ahk', 'bridge.ps1', 'Sign in to Claude Code.cmd', 'Uninstall.cmd', 'uninstall.ps1', 'README.md', 'LICENSE') {
+foreach ($f in 'AskKey.ahk', 'Start AskKey.ahk', 'bridge.ps1', 'Sign in to Claude Code.cmd', 'Uninstall.cmd', 'uninstall.ps1', 'README.md', 'LICENSE') {
     Copy-Item (Join-Path $Src $f) $Dest -Force
 }
 $iniDest = Join-Path $Dest 'settings.ini'
@@ -76,7 +76,7 @@ if (-not $claude) {
     }
 }
 
-Write-Step 'Creating shortcuts (Start menu, and start with Windows)'
+Write-Step 'Creating shortcuts (desktop, Start menu, and start with Windows)'
 $ws = New-Object -ComObject WScript.Shell
 function New-Shortcut([string]$path, [string]$target, [string]$arguments, [string]$desc) {
     $l = $ws.CreateShortcut($path)
@@ -89,12 +89,16 @@ function New-Shortcut([string]$path, [string]$target, [string]$arguments, [strin
 $startup  = [Environment]::GetFolderPath('Startup')
 $programs = [Environment]::GetFolderPath('Programs')
 New-Shortcut (Join-Path $startup  'AskKey.lnk') $AhkExe "`"$Dest\AskKey.ahk`"" 'Press the Copilot key to ask Claude'
-New-Shortcut (Join-Path $programs 'AskKey.lnk') $AhkExe "`"$Dest\AskKey.ahk`"" 'Press the Copilot key to ask Claude'
+$desktopLnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'AskKey.lnk'
+New-Shortcut $desktopLnk $AhkExe "`"$Dest\Start AskKey.ahk`"" 'Start AskKey (or check that it is running)'
+New-Shortcut (Join-Path $programs 'AskKey.lnk') $AhkExe "`"$Dest\Start AskKey.ahk`"" 'Start AskKey (or check that it is running)'
 New-Shortcut (Join-Path $programs 'AskKey - Sign in to Claude Code.lnk') (Join-Path $Dest 'Sign in to Claude Code.cmd') '' 'Sign Claude Code in to your Claude account'
 New-Shortcut (Join-Path $programs 'AskKey - Uninstall.lnk') (Join-Path $Dest 'Uninstall.cmd') '' 'Remove AskKey'
 
 Write-Step 'Starting AskKey'
-Start-Process $AhkExe -ArgumentList "`"$Dest\AskKey.ahk`"" -WorkingDirectory $Dest
+# Started through Windows Explorer, so AskKey keeps running after whatever ran
+# this installer closes (a terminal, or an app that closes its child programs).
+Start-Process explorer.exe -ArgumentList "`"$desktopLnk`""
 
 if ($claude) {
     $loggedIn = $false

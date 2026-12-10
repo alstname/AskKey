@@ -63,7 +63,21 @@ Hotkey "Esc", StopTask, "Off"     ; only active while a task is running
 OnExit Cleanup
 StartBridge()
 SetTimer WatchBridge, 5000
+
+; The desktop shortcut starts AskKey with "show", or pings it if it's running.
+OnMessage DllCall("RegisterWindowMessage", "str", "AskKey.ShowRunning", "uint"), ShowRunning
+if (A_Args.Length && A_Args[1] = "show")
+    ShowRunning()
 return
+
+ShowRunning(*) {
+    global BridgeGaveUp, BridgeRestarts
+    if (BridgeGaveUp || !(BridgePid && ProcessExist(BridgePid))) {
+        BridgeGaveUp := false, BridgeRestarts := []
+        StartBridge()
+    }
+    TrayTip "AskKey is running. Select something (optional), then press the Copilot key or Ctrl+Alt+Space.", "AskKey", 1
+}
 
 StartBridge() {
     global BridgePid

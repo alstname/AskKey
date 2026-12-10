@@ -13,6 +13,7 @@ Start-Sleep -Seconds 4   # let its helper and Claude Code process exit
 $startup  = [Environment]::GetFolderPath('Startup')
 $programs = [Environment]::GetFolderPath('Programs')
 foreach ($l in (Join-Path $startup 'AskKey.lnk'), (Join-Path $programs 'AskKey.lnk'),
+               (Join-Path ([Environment]::GetFolderPath('Desktop')) 'AskKey.lnk'),
                (Join-Path $programs 'AskKey - Sign in to Claude Code.lnk'), (Join-Path $programs 'AskKey - Uninstall.lnk')) {
     Remove-Item $l -Force -ErrorAction SilentlyContinue
 }
